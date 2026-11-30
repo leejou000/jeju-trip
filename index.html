@@ -373,6 +373,7 @@ const REPLIES={
  "1795669846033":["2일차 15:30 투표에 「중문승마공원」을 넣었어요 (10:00~17:00)","Added Jungmun Horse Riding Park to the Day 2 15:30 vote (10:00 to 17:00)"],
  "1795669861321":["3일차 14:00을 「협재 해변 아니면 패러글라이딩」 투표로 바꾸고 한림 금오름 패러글라이딩을 넣었어요","Day 3 14:00 is now \"Hyeopjae Beach or paragliding\" with tandem paragliding at Geumoreum, Hallim"],
  "1795673395993":["3일차 12:30 점심 투표에 말고기 집 「고우니 제주를 담다」(애월)를 넣었어요. 지도는 오른쪽 위 +, −, ⟲ 버튼으로 확대, 축소하고, 확대하면 끌거나 두 손가락으로 움직일 수 있어요","Added the horse meat place Gouni (Aewol) to the Day 3 12:30 lunch vote. The map now has +, −, ⟲ buttons; once zoomed in you can drag or pinch"],
+ "1796003988467":["정현이 확인하고 정할게요","Jeonghyeon will decide on this"],
  "1795997322713":["맞아요, 2일차와 3일차 아침에 제주오성이 겹쳤어요. 3일차는 중문 해녀의집(전복죽, 8시쯤 엶)으로 바꾸고 3일차 제주오성 표는 해녀의집으로 옮겼어요","Yes, Jeju Oseong was on both days. Day 3 is now Jungmun Haenyeo House (abalone porridge, opens around 8), and day 3 Jeju Oseong votes moved there"],
  "1795673287185":["승마를 15:30에서 빼고 13:30 「귤 따기, 카페, 휴양림, 승마」 투표로 옮겼어요","Moved horse riding from 15:30 into the 13:30 vote with tangerine picking"],
  "1795670074614":["맞아요, 고집돌우럭은 10시에 열어요. 3일차 아침은 제주오성 중문본점(11시 전 아침 메뉴)으로 바꾸고, 고집돌우럭에 넣은 표는 제주오성으로 옮겼어요","Right, Gojip opens at 10. Day 3 breakfast is now Jeju Oseong (breakfast menu before 11), and Gojip votes moved there"],
@@ -399,7 +400,7 @@ const REPLIES={
  "1795659146546":["채팅 만들었어요. 일정 아래 「채팅」에서 바로 이야기하세요","Chat is added; use the Chat box below the schedule"],
  "1795658570702":["3일차 19:00을 투표로 바꾸고 제주 동문시장 야시장을 넣었어요 (보통 18:00~24:00)","Day 3 19:00 is now a vote with Jeju Dongmun Market night market (usually 18:00 to 24:00)"]
 };
-const OPEN=[]; // 정현 판단을 기다리는 글의 at (문자열). 정하면 빼고 REPLIES 답을 바꾼다
+const OPEN=["1796003988467"]; // 정현 판단을 기다리는 글의 at (문자열). 정하면 빼고 REPLIES 답을 바꾼다
 let archOpen=false;document.addEventListener("toggle",e=>{if(e.target.id==="arch")archOpen=e.target.open},true);
 let POSTS=[],BOARD=false; // BOARD: 서버가 게시판을 아는 새 버전인지 (옛 서버에 글을 보내면 투표가 지워짐)
 function setPosts(ps){
