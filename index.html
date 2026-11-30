@@ -88,6 +88,11 @@ ol.list{list-style:none;margin:0;padding:0}
 .mtext{white-space:pre-wrap;overflow-wrap:anywhere}.mt{display:block;font-size:12px;color:var(--mute);text-align:right}
 #cform input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
 #cform input:focus{outline:3px solid var(--tang);outline-offset:1px}
+.conf summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.conf summary::-webkit-details-marker{display:none}.conf summary::before{content:"▸";color:var(--tang);font-size:18px}.conf[open] summary::before{content:"▾"}
+.conf summary .ch{font:400 22px/1.2 "Black Han Sans",sans-serif}.conf summary small{color:var(--mute);font-size:14px}
+.conf .time small{display:block;font:400 13px "IBM Plex Sans KR",sans-serif;color:var(--mute)}
+.conf .plen{font-size:15px}.sname{font-weight:600;font-size:15px;line-height:1.35}.ses .note{font-size:13px}
 .foot{margin-top:28px;font-size:13px;color:var(--mute)}
 #pick{border:0;border-radius:16px;padding:18px;max-width:min(92vw,420px);background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #pick::backdrop{background:rgba(0,0,0,.45)}#pickT{font-weight:600;font-size:17px;margin:0 0 12px}
@@ -108,6 +113,7 @@ ol.list{list-style:none;margin:0;padding:0}
   <p class="wx" id="wx"></p>
   <div class="fig"><svg id="map" viewBox="0 0 800 455" role="img" aria-label="map"></svg><div class="zoom"><button data-z="1" aria-label="확대 zoom in">+</button><button data-z="-1" aria-label="축소 zoom out">−</button><button data-z="0" aria-label="원래대로 reset">⟲</button></div></div>
   <ol class="list" id="list"></ol>
+  <details class="board conf" id="conf"><summary id="confS"></summary><div id="confL"></div></details>
   <section class="board" id="chat"></section>
   <section class="board" id="board"></section>
   <p class="foot" id="foot"></p>
@@ -214,6 +220,39 @@ const DAYS=[
  {t:"20:20",n:["렌터카 반납","Return rental cars"],note:["셔틀 타고 공항까지 20분 잡기","Allow 20 min for the shuttle"]},
  {t:"22:10",n:["제주 출발, 청주 23:20 도착","Fly Jeju 22:10, arrive Cheongju 23:20"],q:"제주국제공항",ll:[33.507,126.493],note:["대한항공. 20:10인지 22:10인지 항공권으로 확인","Korean Air. Confirm 20:10 vs 22:10 on the ticket"]}
 ]}];
+// 학회 일정: KSCC International Conference 2026 (ICC JEJU) 공식 프로그램(program_1126.pdf, 2026-11-26)에서 옮김. 정현 결정(11-30): 접어서 보이고 볼 세션을 고르게
+// 세션 시간대(id 있는 칸)는 투표처럼 저장한다. 선택지 글자 = 방 글자(a=Room A 201A ... g=Room G). 차, 지도 계산에는 안 쓴다
+// 선택지 순서는 절대 바꾸지 않는다 (표가 글자로 저장됨)
+const ROOMS={a:"201A",b:"201B",c:"202A",d:"202B",e:"203",f:["백록홀 A","Baekrok Hall A"],g:["백록홀 B","Baekrok Hall B"]};
+const POSTER1="Poster Presentation 1: Climate Change Adaptation / Policy / Governance / GHG Inventory";
+const POSTER2="Poster Presentation 2: Climate Change Science / Energy / GHG Mitigation";
+const CONF={
+ d1:[
+  {t:"07:30",p:["등록","Registration"]},
+  {t:"09:00",e:"10:30",id:"d1k1",s:[["a","Climate Change Adaptation 1","General Session"],["b","Climate Change & Energy 1","General Session"],["c","Climate Change Policy 1","General Session"],["e","CORDEX East Asia: Achievements, Challenges, and Future Prospects","NIMS & UNIST 1"]]},
+  {t:"10:45",e:"12:15",id:"d1k2",s:[["a","Climate Change Adaptation 2","General Session"],["b","From Policy to Practice: Successful Climate Adaptation Cases in Public Institutions","KEI KACCC"],["c","Climate Change Policy 2","General Session"],["d","Climate Change Science 1","General Session"],["e","CORDEX East Asia: Achievements, Challenges, and Future Prospects","NIMS & UNIST 2"],["f","K-RECCAP3","OJERI-ARC / Korea Univ."],["g","GWSI 6","UNESCO i-WSSM"]]},
+  {t:"12:15",e:"13:30",p:["점심 (Luncheon), 3층 Delizia","Luncheon, Delizia 3F"]},
+  {t:"13:30",e:"14:30",id:"d1k3",s:[["a",POSTER1,"1F Lobby",["1층 로비","1F Lobby"]],["b","Outstanding Student Presentation Session (13:30~16:00)","KSCC"],["e","CORDEX East Asia","NIMS & UNIST 3"],["g","K-IPCC WG2","KEI & Sejong Univ."]]},
+  {t:"14:30",e:"16:00",id:"d1k4",s:[["a","Evaluation of technology on securing climate resilience in urban space","Seoul National Univ."],["b","Outstanding Student Presentation Session (13:30~16:00)","KSCC"],["c","Development of Management Technologies for Assessing and Predicting the Response of Wetland Ecosystems to Climate","KEI"],["d","Production and Application of Essential Climate Variables (ECVs)","NMSC & PKNU"],["e","Policy Applications of Regional Climate Change Research and Strategies for Climate Crisis Response","RCCRC"],["f","Climate Change Adaptation in the Himalayas","OJERI-ARC / Korea Univ."],["g","Global Climate Action and Tourism: From Dialogue to Commitments and Standards","GSTC & KSCC SC"]]},
+  {t:"16:15",e:"17:45",p:["개회식, 주제 포럼 (Theme Forum), 경품 추첨, 영주홀 A","Opening Ceremony, Theme Forum, Lucky draw, Yeongju Hall A"]}],
+ d2:[
+  {t:"07:30",p:["등록","Registration"]},
+  {t:"09:00",e:"10:30",id:"d2k1",s:[["a","Trends in Climate Change within the Agricultural Sector and Future Directions for Achieving NDCs","KEI"],["b","A roadmap for the National GHG Inventory for Global Carbon Neutrality","GIR 1"],["c","Climate Change Response: Current Status and Policy Implications","KEEI & KSCC IC"],["d","Carbon Neutrality National R&D Achievement Exchange","KICT & SNU 1"],["e","Big data and Assessment for Enhancing Ecosystem Climate Resilience","NIE"],["f","Strategies for Developing an Evidence-Based Climate Technology Platform","NIGT 1"],["g","Future Directions for R&D and Technology Development in Climate Change Adaptation","KEITI"]]},
+  {t:"10:45",e:"12:15",id:"d2k2",s:[["a","Integrated Assessment and Management of Nature-based Sinks and Ecosystem Services","KEI"],["b","Current status and future directions of Integrated assessment model (IAM) intercomparison research","GIR & K-EMF"],["c","The Intersection of Science and Technology and Adaptation Policy","KEI KACCC"],["d","Carbon Neutrality National R&D Achievement Exchange","KICT & SNU 2"],["e","9th Adaptation Research Forum","NIER"],["f","Policy Measures to Facilitate Corporate Utilization of Climate Technologies","NIGT 2"],["g","Academic Integrity and Research Ethics","KSCC Editorial Committee"]]},
+  {t:"12:15",e:"13:30",p:["점심 (Luncheon), 3층 Delizia","Luncheon, Delizia 3F"]},
+  {t:"13:00",e:"14:30",id:"d2k3",s:[["a",POSTER2+" (13:30~14:30)","1F Lobby",["1층 로비","1F Lobby"]],["b","The Role of the (Tentatively Named) National Climate Science Institute in Establishing Medium-to-Long-Term GHG Emission Projections (13:00~14:30)","GIR 2"],["c","Development of Technologies for Climate Change Impact Monitoring and Damage Detection Based on Digital Twin (13:30~16:00)","LHRI"]]},
+  {t:"14:30",e:"16:00",id:"d2k4",s:[["a","Securing High-Integrity ITMOs from Forest-Sector Mitigation Activities to Support NDC Implementation","NIFoS"],["b","Development of Calorific Value Conversion Factors and National Greenhouse Gas Emission Factors by Energy Source","Sejong Univ. & KEA"],["c","Development of Technologies for Climate Change Impact Monitoring and Damage Detection Based on Digital Twin (13:30~16:00)","LHRI"],["d","Development of an observation-based GHG emissions verification system","KEITI & SNU"],["e","Climate Change Adaptation R&D Forum (2026)","NIER & UNIST"],["f","Korea's Global Technology Cooperation Strategy on Carbon Neutrality","NIGT 3"],["g","Urban Climate Adaptation at Multiple Scales","UOS & KIGAM"]]},
+  {t:"16:15",e:"17:15",p:["기조 강연 (Keynote), 이회성 (탄소중립연대 회장, 제6대 IPCC 의장), 영주홀 A","Keynote Speech: Hoe-sung Lee (Carbon Free Alliance; 6th IPCC Chair), Yeongju Hall A"]},
+  {t:"17:15",e:"17:45",p:["시상식, 정기총회, 경품 추첨","Award Ceremony, Annual General Assembly, Lucky draw"]},
+  {t:"17:45",e:"19:45",p:["만찬 (Banquet), 5층 Ocean View","Banquet, Ocean View 5F"]}],
+ d3:[
+  {t:"07:30",p:["등록","Registration"]},
+  {t:"09:00",e:"10:30",id:"d3k1",s:[["a","Climate Change Adaptation 3","General Session"],["b","Climate Change & Energy 2","General Session"],["c","Integrated Assessment Modeling for Korea's Net Zero Pathways","KEI"],["d","Biodiversity Policies and Research in Response to Climate Change","NIBR"],["e","Development of framework for decision support integrated impact assessment platform","KEI 1"],["f","Climate Risk Assessment and Spatial Map","NIER & UOS 1"]]},
+  {t:"10:45",e:"12:15",id:"d3k2",s:[["a","Climate Change Adaptation 4","General Session"],["b","Greenhouse Gas Mitigation","General Session"],["c","Climate Change & Governance","General Session"],["d","Carbon Neutrality Pathways and Global Integrated Assessment Model","Yonsei Univ."],["e","Securing Resilience in Response to Climate Change","KEI 2"],["f","Climate Risk Assessment and Spatial Map","NIER & UOS 2"]]},
+  {t:"12:15",e:"13:15",p:["점심 (Luncheon), 3층 Delizia","Luncheon, Delizia 3F"]},
+  {t:"13:15",e:"14:45",id:"d3k3",s:[["a","Climate Change Adaptation 5","General Session"],["b","Climate Change Science 2","General Session"],["c","Climate Change Policy 3","General Session"],["d","Greenhouse Gas Inventory 1","General Session"],["e","Living Lab Technology Policy Utilization Network 1","Yonsei Univ. & UOS"],["f","Planning Climate Information and Early Warning Services for Papua New Guinea","UNICEF & APCC"]]},
+  {t:"15:00",e:"16:30",id:"d3k4",s:[["a","Climate Change Adaptation 6","General Session"],["b","Climate Change Science 3","General Session"],["c","Climate Change Policy 4","General Session"],["d","Greenhouse Gas Inventory 2","General Session"],["e","Living Lab Technology Policy Utilization Network 2","UOS & Yonsei Univ."]]},
+  {t:"16:30",e:"17:00",p:["폐회식, 시상, 경품 추첨, 백록홀 A","Closing Ceremony, Awards, Lucky draw, Baekrok Hall A"]}]};
 
 const COAST=[[33.300,126.163],[33.345,126.188],[33.392,126.236],[33.430,126.275],[33.462,126.312],[33.482,126.390],[33.513,126.475],[33.520,126.560],[33.545,126.665],[33.560,126.760],[33.528,126.855],[33.490,126.910],[33.462,126.942],[33.420,126.925],[33.330,126.850],[33.285,126.720],[33.243,126.600],[33.238,126.490],[33.245,126.410],[33.228,126.320],[33.205,126.270],[33.228,126.200],[33.270,126.168]];
 const P=([la,lo])=>[+((lo-126.13)*930).toFixed(1),+((33.585-la)*1110).toFixed(1)];
@@ -231,6 +270,7 @@ if(!MEMBERS.some(m=>m[0]===me))me="";
 const PICKS={};MEMBERS.forEach(m=>PICKS[m[0]]={});
 const oid=i=>String.fromCharCode(97+i);
 const VALID={};DAYS.forEach(d=>d.stops.forEach(s=>{if(s.poll)VALID[s.poll]=s.opts.map((o,i)=>oid(i))}));
+Object.values(CONF).forEach(a=>a.forEach(x=>{if(x.id)VALID[x.id]=x.s.map(s=>s[0])}));
 const clean=p=>{const o={};if(p&&typeof p==="object")for(const k in VALID)if(VALID[k].includes(p[k]))o[k]=p[k];return o};
 // gone:1 = 뺀 선택지. 표 순서(a, b, …)가 바뀌지 않게 자리는 남기고 화면, 계산에서만 뺀다. 그 선택지에 넣은 표는 무효
 const live=s=>s.opts.flatMap((o,i)=>o.gone?[]:[i]);
@@ -342,6 +382,19 @@ function drawList(){
       const on=ch.includes(i);
       return `<div class="opt${on?" lead":""}"><div class="ohead"><div class="name"><span class="num${on?"":" o"}">${o._n}</span>${link(o)}${porkTag(o)}${carTags(s,i)}</div><span class="cnt">${t("votes")(vs.length)}</span><button class="vote" data-v="${s.poll}:${oid(i)}" aria-pressed="${mine}">${mine?t("picked"):t("pick")}</button></div>${extra(o)}${vs.length?`<div class="who">${vs.map(m=>`<span>${mname(m)}</span>`).join("")}</div>`:""}</div>`}).join("")}</div>${riders(s)}</div></li>`;
   }).join("");
+  drawConf();
+}
+// 학회 일정: 그날 것만, 접었다 펼 수 있게. 세션 시간대마다 볼 세션 하나를 고른다
+function drawConf(){
+  const ko=lang==="ko",room=k=>L(ROOMS[k]);
+  $("confS").innerHTML=`<span class="ch">${ko?"학회 일정 (KSCC 2026, ICC 제주)":"Conference schedule (KSCC 2026, ICC Jeju)"}</span> <small>${ko?"눌러서 펼치기, 볼 세션 고르기":"Tap to open, pick sessions to attend"}</small>`;
+  $("confL").innerHTML=`<p class="note">${ko?"공식 프로그램(11월 26일 판) 기준. 세션은 시간대마다 하나씩 고를 수 있고, 고르면 이름이 보여요. 여행 일정과 겹치는 시간은 각자 정해요.":"From the official program (Nov 26 version). Pick one session per time slot; your name shows under it. Where it overlaps the trip, decide for yourself."}</p>`
+   +`<ol class="list">`+CONF[day].map(x=>{
+    const tm=`<div class="time">${x.t}${x.e?`<small>~${x.e}</small>`:""}</div>`;
+    if(x.p)return `<li class="stop">${tm}<div class="name plen">${L(x.p)}</div></li>`;
+    return `<li class="stop">${tm}<div class="opts">${x.s.map(([k,ti,org,where])=>{
+      const vs=MEMBERS.filter(m=>PICKS[m[0]][x.id]===k),mine=!!me&&PICKS[me][x.id]===k;
+      return `<div class="opt ses${mine?" lead":""}"><div class="ohead"><div><div class="sname">${ti}</div><div class="note">${org}, ${where?L(where):(ko?"방 ":"Room ")+k.toUpperCase()+" "+room(k)}</div></div><button class="vote" data-v="${x.id}:${k}" aria-pressed="${mine}">${mine?t("picked"):t("pick")}</button></div>${vs.length?`<div class="who">${vs.map(m=>`<span>${mname(m)}</span>`).join("")}</div>`:""}</div>`}).join("")}</div></li>`}).join("")+`</ol>`;
 }
 function drawMe(){
   $("me").setAttribute("aria-label",t("meL"));
@@ -373,7 +426,8 @@ const REPLIES={
  "1795669846033":["2일차 15:30 투표에 「중문승마공원」을 넣었어요 (10:00~17:00)","Added Jungmun Horse Riding Park to the Day 2 15:30 vote (10:00 to 17:00)"],
  "1795669861321":["3일차 14:00을 「협재 해변 아니면 패러글라이딩」 투표로 바꾸고 한림 금오름 패러글라이딩을 넣었어요","Day 3 14:00 is now \"Hyeopjae Beach or paragliding\" with tandem paragliding at Geumoreum, Hallim"],
  "1795673395993":["3일차 12:30 점심 투표에 말고기 집 「고우니 제주를 담다」(애월)를 넣었어요. 지도는 오른쪽 위 +, −, ⟲ 버튼으로 확대, 축소하고, 확대하면 끌거나 두 손가락으로 움직일 수 있어요","Added the horse meat place Gouni (Aewol) to the Day 3 12:30 lunch vote. The map now has +, −, ⟲ buttons; once zoomed in you can drag or pinch"],
- "1796003988467":["정현이 확인하고 정할게요","Jeonghyeon will decide on this"],
+ "1796003988467":["날마다 일정 아래 「학회 일정」에 넣었어요(눌러서 펼침). 공식 프로그램 기준이라 만찬은 목요일 17:45, 금요일 점심은 13:15까지예요","Added under each day as \"Conference schedule\" (tap to open). Per the official program the banquet is Thursday 17:45 and Friday lunch ends at 13:15"],
+ "1796007717823":["학회 공식 프로그램(KSCC 2026)의 세션을 날마다 시간대별로 넣고, 시간대마다 볼 세션을 고를 수 있게 했어요. 「학회 일정」을 눌러 펼치세요","Added every session from the official KSCC 2026 program by day and time slot; pick one per slot. Tap \"Conference schedule\" to open it"],
  "1795997322713":["맞아요, 2일차와 3일차 아침에 제주오성이 겹쳤어요. 3일차는 중문 해녀의집(전복죽, 8시쯤 엶)으로 바꾸고 3일차 제주오성 표는 해녀의집으로 옮겼어요","Yes, Jeju Oseong was on both days. Day 3 is now Jungmun Haenyeo House (abalone porridge, opens around 8), and day 3 Jeju Oseong votes moved there"],
  "1795673287185":["승마를 15:30에서 빼고 13:30 「귤 따기, 카페, 휴양림, 승마」 투표로 옮겼어요","Moved horse riding from 15:30 into the 13:30 vote with tangerine picking"],
  "1795670074614":["맞아요, 고집돌우럭은 10시에 열어요. 3일차 아침은 제주오성 중문본점(11시 전 아침 메뉴)으로 바꾸고, 고집돌우럭에 넣은 표는 제주오성으로 옮겼어요","Right, Gojip opens at 10. Day 3 breakfast is now Jeju Oseong (breakfast menu before 11), and Gojip votes moved there"],
@@ -400,7 +454,7 @@ const REPLIES={
  "1795659146546":["채팅 만들었어요. 일정 아래 「채팅」에서 바로 이야기하세요","Chat is added; use the Chat box below the schedule"],
  "1795658570702":["3일차 19:00을 투표로 바꾸고 제주 동문시장 야시장을 넣었어요 (보통 18:00~24:00)","Day 3 19:00 is now a vote with Jeju Dongmun Market night market (usually 18:00 to 24:00)"]
 };
-const OPEN=["1796003988467"]; // 정현 판단을 기다리는 글의 at (문자열). 정하면 빼고 REPLIES 답을 바꾼다
+const OPEN=[]; // 정현 판단을 기다리는 글의 at (문자열). 정하면 빼고 REPLIES 답을 바꾼다
 let archOpen=false;document.addEventListener("toggle",e=>{if(e.target.id==="arch")archOpen=e.target.open},true);
 let POSTS=[],BOARD=false; // BOARD: 서버가 게시판을 아는 새 버전인지 (옛 서버에 글을 보내면 투표가 지워짐)
 function setPosts(ps){
@@ -523,7 +577,7 @@ async function vote(pid,o){
   if(mine[pid]===o)delete mine[pid];else mine[pid]=o;
   PICKS[me]=mine;ver++;pending++;
   drawMap();drawList();drawStatus();
-  const b=$("list").querySelector(`[data-v="${pid}:${o}"]`);if(b)b.focus();
+  const b=document.querySelector(`[data-v="${pid}:${o}"]`);if(b)b.focus();
   let ok=false;
   // text/plain이라야 Apps Script가 사전 요청(CORS preflight) 없이 받는다
   if(API)try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({who:me,picks:mine})});const j=await r.json();ok=!!(j&&j.ok)}catch(e){}
