@@ -88,11 +88,11 @@ ol.list{list-style:none;margin:0;padding:0}
 .mtext{white-space:pre-wrap;overflow-wrap:anywhere}.mt{display:block;font-size:12px;color:var(--mute);text-align:right}
 #cform input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
 #cform input:focus{outline:3px solid var(--tang);outline-offset:1px}
-.conf summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.conf summary::-webkit-details-marker{display:none}.conf summary::before{content:"▸";color:var(--tang);font-size:18px}.conf[open] summary::before{content:"▾"}
-.conf summary .ch{font:400 22px/1.2 "Black Han Sans",sans-serif}.conf summary small{color:var(--mute);font-size:14px}
-.conf .time small{display:block;font:400 13px "IBM Plex Sans KR",sans-serif;color:var(--mute)}
-.conf .plen{font-size:15px}.sname{font-weight:600;font-size:15px;line-height:1.35}.ses .note{font-size:13px}
+.cf{--cf:light-dark(#3b6fb0,#8ab8ef)}.cf .time{color:var(--cf)}.cf .time small{display:block;font:400 13px "IBM Plex Sans KR",sans-serif;color:var(--mute)}
+.ctag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;padding:1px 7px;margin-right:8px;color:#fff;background:var(--cf);vertical-align:2px}
+.cf .plen{font-size:15px;font-weight:400}.sname{font-weight:600;font-size:15px;line-height:1.35}.ses .note{font-size:13px}
+.cf summary{cursor:pointer;min-height:40px;list-style:none}.cf summary::-webkit-details-marker{display:none}
+.cf summary::after{content:" ▸";color:var(--cf)}.cf details[open] summary::after{content:" ▾"}.cf details .opts{margin-top:8px}
 .foot{margin-top:28px;font-size:13px;color:var(--mute)}
 #pick{border:0;border-radius:16px;padding:18px;max-width:min(92vw,420px);background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #pick::backdrop{background:rgba(0,0,0,.45)}#pickT{font-weight:600;font-size:17px;margin:0 0 12px}
@@ -113,7 +113,6 @@ ol.list{list-style:none;margin:0;padding:0}
   <p class="wx" id="wx"></p>
   <div class="fig"><svg id="map" viewBox="0 0 800 455" role="img" aria-label="map"></svg><div class="zoom"><button data-z="1" aria-label="확대 zoom in">+</button><button data-z="-1" aria-label="축소 zoom out">−</button><button data-z="0" aria-label="원래대로 reset">⟲</button></div></div>
   <ol class="list" id="list"></ol>
-  <details class="board conf" id="conf"><summary id="confS"></summary><div id="confL"></div></details>
   <section class="board" id="chat"></section>
   <section class="board" id="board"></section>
   <p class="foot" id="foot"></p>
@@ -374,27 +373,31 @@ const extra=x=>`${x.note?`<div class="note">${L(x.note)}</div>`:""}${x.w?`<div c
 const porkTag=x=>x.pork?`<span class="tag">🐷 ${t("pork")}</span>`:"";
 function drawList(){
   const d=DAYS.find(x=>x.id===day);
-  $("list").innerHTML=d.stops.map(s=>{
+  const trip=d.stops.map(s=>{
     if(!s.opts)return `<li class="stop"><div class="time">${s.t}</div><div><div class="name">${s._n?`<span class="num">${s._n}</span>`:""}${link(s)}${porkTag(s)}</div>${extra(s)}</div></li>`;
     const ch=CARS.map(c=>carPick(s,c));
     return `<li class="stop"><div class="time">${s.t}</div><div><div class="q">${L(s.q2)}</div><div class="opts">${s.opts.map((o,i)=>{if(o.gone)return"";
       const vs=voters(s,i),mine=!!me&&PICKS[me][s.poll]===oid(i);
       const on=ch.includes(i);
       return `<div class="opt${on?" lead":""}"><div class="ohead"><div class="name"><span class="num${on?"":" o"}">${o._n}</span>${link(o)}${porkTag(o)}${carTags(s,i)}</div><span class="cnt">${t("votes")(vs.length)}</span><button class="vote" data-v="${s.poll}:${oid(i)}" aria-pressed="${mine}">${mine?t("picked"):t("pick")}</button></div>${extra(o)}${vs.length?`<div class="who">${vs.map(m=>`<span>${mname(m)}</span>`).join("")}</div>`:""}</div>`}).join("")}</div>${riders(s)}</div></li>`;
-  }).join("");
-  drawConf();
+  });
+  // 학회 일정을 여행 일정과 같은 시간 줄에 섞는다 (정현 요청 11-30). 같은 시각이면 여행 일정이 먼저
+  const rows=d.stops.map((s,i)=>({t:s.t,o:0,i,h:trip[i]})).concat(CONF[day].map((x,i)=>({t:x.t,o:1,i,h:confRow(x)})));
+  rows.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:a.o-b.o||a.i-b.i);
+  $("list").innerHTML=rows.map(r=>r.h).join("");
 }
-// 학회 일정: 그날 것만, 접었다 펼 수 있게. 세션 시간대마다 볼 세션 하나를 고른다
-function drawConf(){
-  const ko=lang==="ko",room=k=>L(ROOMS[k]);
-  $("confS").innerHTML=`<span class="ch">${ko?"학회 일정 (KSCC 2026, ICC 제주)":"Conference schedule (KSCC 2026, ICC Jeju)"}</span> <small>${ko?"눌러서 펼치기, 볼 세션 고르기":"Tap to open, pick sessions to attend"}</small>`;
-  $("confL").innerHTML=`<p class="note">${ko?"공식 프로그램(11월 26일 판) 기준. 세션은 시간대마다 하나씩 고를 수 있고, 고르면 이름이 보여요. 여행 일정과 겹치는 시간은 각자 정해요.":"From the official program (Nov 26 version). Pick one session per time slot; your name shows under it. Where it overlaps the trip, decide for yourself."}</p>`
-   +`<ol class="list">`+CONF[day].map(x=>{
-    const tm=`<div class="time">${x.t}${x.e?`<small>~${x.e}</small>`:""}</div>`;
-    if(x.p)return `<li class="stop">${tm}<div class="name plen">${L(x.p)}</div></li>`;
-    return `<li class="stop">${tm}<div class="opts">${x.s.map(([k,ti,org,where])=>{
-      const vs=MEMBERS.filter(m=>PICKS[m[0]][x.id]===k),mine=!!me&&PICKS[me][x.id]===k;
-      return `<div class="opt ses${mine?" lead":""}"><div class="ohead"><div><div class="sname">${ti}</div><div class="note">${org}, ${where?L(where):(ko?"방 ":"Room ")+k.toUpperCase()+" "+room(k)}</div></div><button class="vote" data-v="${x.id}:${k}" aria-pressed="${mine}">${mine?t("picked"):t("pick")}</button></div>${vs.length?`<div class="who">${vs.map(m=>`<span>${mname(m)}</span>`).join("")}</div>`:""}</div>`}).join("")}</div></li>`}).join("")+`</ol>`;
+// 학회 줄: 행사는 한 줄, 세션 시간대는 접힌 상자(눌러서 펼침). 펼친 상태는 다시 그려도 유지
+const CONF_OPEN=new Set();
+document.addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){if(e.target.open)CONF_OPEN.add(k);else CONF_OPEN.delete(k)}},true);
+function confRow(x){
+  const ko=lang==="ko",tag=`<span class="ctag">🎓 ${ko?"학회":"Conference"}</span>`;
+  const tm=`<div class="time">${x.t}${x.e?`<small>~${x.e}</small>`:""}</div>`;
+  if(x.p)return `<li class="stop cf">${tm}<div class="name plen">${tag}${L(x.p)}</div></li>`;
+  const mine=me?x.s.find(s=>PICKS[me][x.id]===s[0]):null,n=MEMBERS.filter(m=>PICKS[m[0]][x.id]).length;
+  const sum=`${tag}<b>${ko?`세션 ${x.s.length}개`:`${x.s.length} sessions`}</b>${n?` <span class="cnt">${ko?n+"명 고름":n+" picked"}</span>`:""}${mine?`<div class="note">✓ ${mine[1]}</div>`:""}`;
+  return `<li class="stop cf">${tm}<details data-k="${x.id}"${CONF_OPEN.has(x.id)?" open":""}><summary>${sum}</summary><div class="opts">${x.s.map(([k,ti,org,where])=>{
+    const vs=MEMBERS.filter(m=>PICKS[m[0]][x.id]===k),me1=!!me&&PICKS[me][x.id]===k;
+    return `<div class="opt ses${me1?" lead":""}"><div class="ohead"><div><div class="sname">${ti}</div><div class="note">${org}, ${where?L(where):(ko?"방 ":"Room ")+k.toUpperCase()+" "+L(ROOMS[k])}</div></div><button class="vote" data-v="${x.id}:${k}" aria-pressed="${me1}">${me1?t("picked"):t("pick")}</button></div>${vs.length?`<div class="who">${vs.map(m=>`<span>${mname(m)}</span>`).join("")}</div>`:""}</div>`}).join("")}</div></details></li>`;
 }
 function drawMe(){
   $("me").setAttribute("aria-label",t("meL"));
@@ -426,8 +429,9 @@ const REPLIES={
  "1795669846033":["2일차 15:30 투표에 「중문승마공원」을 넣었어요 (10:00~17:00)","Added Jungmun Horse Riding Park to the Day 2 15:30 vote (10:00 to 17:00)"],
  "1795669861321":["3일차 14:00을 「협재 해변 아니면 패러글라이딩」 투표로 바꾸고 한림 금오름 패러글라이딩을 넣었어요","Day 3 14:00 is now \"Hyeopjae Beach or paragliding\" with tandem paragliding at Geumoreum, Hallim"],
  "1795673395993":["3일차 12:30 점심 투표에 말고기 집 「고우니 제주를 담다」(애월)를 넣었어요. 지도는 오른쪽 위 +, −, ⟲ 버튼으로 확대, 축소하고, 확대하면 끌거나 두 손가락으로 움직일 수 있어요","Added the horse meat place Gouni (Aewol) to the Day 3 12:30 lunch vote. The map now has +, −, ⟲ buttons; once zoomed in you can drag or pinch"],
- "1796003988467":["날마다 일정 아래 「학회 일정」에 넣었어요(눌러서 펼침). 공식 프로그램 기준이라 만찬은 목요일 17:45, 금요일 점심은 13:15까지예요","Added under each day as \"Conference schedule\" (tap to open). Per the official program the banquet is Thursday 17:45 and Friday lunch ends at 13:15"],
- "1796007717823":["학회 공식 프로그램(KSCC 2026)의 세션을 날마다 시간대별로 넣고, 시간대마다 볼 세션을 고를 수 있게 했어요. 「학회 일정」을 눌러 펼치세요","Added every session from the official KSCC 2026 program by day and time slot; pick one per slot. Tap \"Conference schedule\" to open it"],
+ "1796003988467":["날마다 여행 일정 시간 줄에 🎓 학회 줄로 넣었어요. 공식 프로그램 기준이라 만찬은 목요일 17:45, 금요일 점심은 13:15까지예요","Added to each day's timeline as 🎓 Conference rows. Per the official program the banquet is Thursday 17:45 and Friday lunch ends at 13:15"],
+ "1796007717823":["학회 공식 프로그램(KSCC 2026)의 세션을 날마다 시간대별로 넣고, 시간대마다 볼 세션을 고를 수 있게 했어요. 🎓 세션 줄을 눌러 펼치세요","Added every session from the official KSCC 2026 program by day and time slot; pick one per slot. Tap a 🎓 session row to open it"],
+ "1796009122573":["학회 일정을 따로 두지 않고 여행 일정과 같은 시간 줄에 섞었어요. 🎓 파란 줄이 학회예요. 세션 시간대는 눌러서 펼치면 세션을 고를 수 있고, 고르면 접힌 줄에도 내가 고른 세션이 보여요","Conference items now sit in the same timeline as the trip stops (blue 🎓 rows). Tap a session slot to open it and pick; your pick shows on the folded row too"],
  "1795997322713":["맞아요, 2일차와 3일차 아침에 제주오성이 겹쳤어요. 3일차는 중문 해녀의집(전복죽, 8시쯤 엶)으로 바꾸고 3일차 제주오성 표는 해녀의집으로 옮겼어요","Yes, Jeju Oseong was on both days. Day 3 is now Jungmun Haenyeo House (abalone porridge, opens around 8), and day 3 Jeju Oseong votes moved there"],
  "1795673287185":["승마를 15:30에서 빼고 13:30 「귤 따기, 카페, 휴양림, 승마」 투표로 옮겼어요","Moved horse riding from 15:30 into the 13:30 vote with tangerine picking"],
  "1795670074614":["맞아요, 고집돌우럭은 10시에 열어요. 3일차 아침은 제주오성 중문본점(11시 전 아침 메뉴)으로 바꾸고, 고집돌우럭에 넣은 표는 제주오성으로 옮겼어요","Right, Gojip opens at 10. Day 3 breakfast is now Jeju Oseong (breakfast menu before 11), and Gojip votes moved there"],
